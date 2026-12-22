@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Coffee Rating</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5efe6; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+    #list { width: 350px; padding: 0; list-style: none; }
+    .item { display: flex; justify-content: space-between; align-items: center; background: white; margin: 10px 0; padding: 12px 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.15); }
+    .item.leader { background: #ffe9a8; border: 2px solid #e0a800; }
+    .votes { margin: 0 10px; font-weight: bold; }
+    button { background: #6f4e37; color: white; border: none; padding: 8px 14px; border-radius: 5px; cursor: pointer; }
+    #error { color: red; }
+  </style>
+</head>
+<body>
+  <h1>Coffee Rating</h1>
+  <p id="error"></p>
+  <ul id="list"></ul>
+
+  <script>
+    let items = [];
+
+    function render() {
+      items.sort(function (a, b) {
+        if (b.votes !== a.votes) return b.votes - a.votes;
+        return a.id - b.id;
+      });
+      const maxVotes = items.length ? items[0].votes : 0;
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+      items.forEach(function (item) {
+        const li = document.createElement("li");
+        li.className = "item";
+        if (maxVotes > 0 && item.votes === maxVotes) {
+          li.className = "item leader";
+        }
+
+        const name = document.createElement("span");
+        name.textContent = (li.className.indexOf("leader") !== -1 ? "\uD83C\uDFC6 " : "") + item.name;
+
+        const right = document.createElement("span");
+        const votes = document.createElement("span");
+        votes.className = "votes";
+        votes.textContent = item.votes + " votes";
+        const btn = document.createElement("button");
+        btn.textContent = "Vote";
+        btn.addEventListener("click", function () { vote(item.id); });
+        right.appendChild(votes);
+        right.appendChild(btn);
+
+        li.appendChild(name);
+        li.appendChild(right);
+        list.appendChild(li);
+      });
+    }
+
+    async function loadItems() {
+      const res = await fetch("/items");
+      items = await res.json();
+      render();
+    }
+
+    async function vote(id) {
+      const res = await fetch("/items/" + id + "/vote", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById("error").textContent = data.error;
+        return;
+      }
+      document.getElementById("error").textContent = "";
+      items.forEach(function (it) {
+        if (it.id === data.id) it.votes = data.votes;
+      });
+      render();
+    }
+
+    loadItems();
+  </script>
+</body>
+</html>
